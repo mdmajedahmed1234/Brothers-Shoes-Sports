@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>Brothers Shoes & Sports - ঋণ হিসাব</title>
+<style>
+body { font-family: Arial; max-width: 900px; margin: auto; padding: 20px; }
+input, button { margin:5px; padding:5px; }
+table { width:100%; border-collapse: collapse; margin-top:20px; }
+th, td { border:1px solid #ccc; padding:8px; text-align:center; }
+th { background-color:#f0f0f0; }
+</style>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js"></script>
+</head>
+<body>
+<h1>Brothers Shoes & Sports - ঋণ হিসাব ওয়েব অ্যাপ</h1>
+
+<div>
+  ঋণদাতা/Item Name: <input id="loanName" placeholder="যেমন: ব্রাক ১ / Shoes">
+  মোট ঋণ/মূল্য: <input id="loanAmount" type="number" placeholder="টাকা">
+  মাসিক কিস্তি/Quantity: <input id="loanInstallment" type="number" placeholder="টাকা">
+  সঞ্চয়/Extra: <input id="loanSaving" type="number" placeholder="টাকা">
+  <button onclick="addLoan()">Add Entry</button>
+</div>
+
+<h2>তালিকা</h2>
+<table id="loanTable">
+<tr>
+<th>নাম</th>
+<th>মোট</th>
+<th>মাসিক কিস্তি</th>
+<th>সঞ্চয়</th>
+<th>বাকি মাস</th>
+<th>মোট পরিশোধিত</th>
+</tr>
+</table>
+
+<h2>Summary</h2>
+<p>মোট: <span id="totalLoan">0</span> টাকা</p>
+<p>মোট পরিশোধিত: <span id="totalPaid">0</span> টাকা</p>
+<p>মোট সঞ্চয়: <span id="totalSaving">0</span> টাকা</p>
+<p>মোট বাকি: <span id="totalRemaining">0</span> টাকা</p>
+
+<script>
+// Firebase Configuration - Replace with your Project's details
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "brothers-shoes-sports.firebaseapp.com",
+  projectId: "brothers-shoes-sports",
+  storageBucket: "brothers-shoes-sports.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app = firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// Add Loan/Item
+function addLoan() {
+  const name = document.getElementById('loanName').value;
+  const amount = parseFloat(document.getElementById('loanAmount').value);
+  const installment = parseFloat(document.getElementById('loanInstallment').value);
+  const saving = parseFloat(document.getElementById('loanSaving').value);
+
+  if(!name || isNaN(amount) || isNaN(installment) || isNaN(saving)) {
+    alert("সব তথ্য পূরণ করুন");
+    return;
+  }
+
+  db.collection("entries").add({ name, amount, installment, saving })
+    .then(()=>{ updateTable(); });
+}
+
+// Update Table
+function updateTable() {
+  const table = document.getElementById('loanTable');
+  table.innerHTML = `<tr>
+<th>নাম</th><th>মোট</th><th>মাসিক কিস্তি</th><th>সঞ্চয়</th><th>বাকি মাস</th><th>মোট পরিশোধিত</th>
+</tr>`;
+
+  let totalLoan = 0, totalPaid = 0, totalSaving = 0;
+
+  db.collection("entries").get().then(snapshot=>{
+    snapshot.forEach(doc=>{
+      const l = doc.data();
+      const paid = l.installment;
+      const remainingMonths = Math.ceil((l.amount - paid)/l.installment);
+      table.innerHTML += `<tr>
+<td>${l.name}</td>
+<td>${l.amount}</td>
+<td>${l.installment}</td>
+<td>${l.saving}</td>
+<td>${remainingMonths}</td>
+<td>${paid}</td>
+</tr>`;
+      totalLoan += l.amount;
+      totalPaid += paid;
+      totalSaving += l.saving;
+    });
+
+    document.getElementById('totalLoan').innerText = totalLoan;
+    document.getElementById('totalPaid').innerText = totalPaid;
+    document.getElementById('totalSaving').innerText = totalSaving;
+    document.getElementById('totalRemaining').innerText = totalLoan - totalPaid;
+  });
+}
+
+updateTable();
+</script>
+</body>
+</html>
